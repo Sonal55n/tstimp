@@ -194,3 +194,40 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
   .navbar { flex-wrap: wrap; }
   .clear-btn { padding: 7px 12px; font-size: 12px; }
 }
+
+/* Formatted replies */
+.message.assistant .message-content { flex: 1; }
+.md { padding: 14px 18px; border: 1px solid var(--line); border-radius: 4px 18px 18px 18px; background: #131c33cc; font-size: 15px; overflow-wrap: anywhere; }
+.md > * + * { margin-top: 12px; }
+.md h1, .md h2, .md h3, .md h4 { margin-bottom: 0; color: #fff; font: 600 17px/1.4 Sora, sans-serif; letter-spacing: 0; }
+.md > h1:not(:first-child), .md > h2:not(:first-child), .md > h3:not(:first-child) { margin-top: 22px; }
+.md ul, .md ol { padding-left: 22px; }
+.md li + li { margin-top: 6px; }
+.md strong { color: #fff; }
+.md a { color: var(--accent); }
+.md code { padding: 2px 6px; border-radius: 6px; background: #05091a; color: #cfe0ff; font: 13px/1.6 ui-monospace, Consolas, monospace; }
+.md pre { padding: 14px 16px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #05091a; overflow-wrap: normal; }
+.md pre code { padding: 0; background: none; }
+.md table { display: block; overflow-x: auto; border-collapse: collapse; }
+.md th, .md td { padding: 8px 12px; border: 1px solid var(--line); text-align: left; }
+.md blockquote { padding-left: 14px; border-left: 3px solid var(--accent); color: var(--muted); }
+
+/* Talking character */
+.talker { align-self: center; display: flex; align-items: center; gap: 14px; margin: 6px 16px; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 999px; background: var(--surface); animation: rise 0.3s ease-out; }
+.face { width: 58px; height: 58px; animation: nod 1.6s ease-in-out infinite; }
+.mouth { transform-box: fill-box; transform-origin: center; animation: talk 0.32s ease-in-out infinite alternate; }
+.eyes { transform-box: fill-box; transform-origin: center; animation: blink 3s infinite; }
+.bars { display: flex; align-items: center; gap: 4px; height: 28px; }
+.bars i { width: 4px; height: 100%; border-radius: 4px; background: var(--accent); animation: wave 0.5s ease-in-out infinite alternate; }
+.bars i:nth-child(2) { animation-delay: 0.15s; }
+.bars i:nth-child(3) { animation-delay: 0.3s; }
+.bars i:nth-child(4) { animation-delay: 0.1s; }
+.bars i:nth-child(5) { animation-delay: 0.25s; }
+@keyframes talk { from { transform: scaleY(0.2); } to { transform: scaleY(1); } }
+@keyframes wave { from { transform: scaleY(0.2); } }
+@keyframes nod { 50% { transform: rotate(4deg) translateY(2px); } }
+@keyframes blink { 94% { transform: scaleY(0.1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .talker, .face, .mouth, .eyes, .bars i { animation: none !important; }
+}
