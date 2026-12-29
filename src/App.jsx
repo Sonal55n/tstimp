@@ -8,7 +8,7 @@ function App() {
   const [message, setMessage] = useState("");
 
   // Backend URL (change after deploying Express)
-  const API = "http://localhost:5000";
+  const API = "https://my-first-backend-mze5.onrender.com";
 
   // Get users from backend
   const getUsers = async () => {
