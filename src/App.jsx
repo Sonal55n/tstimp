@@ -9,6 +9,42 @@ const SUGGESTIONS = [
   { title: "Find a project", prompt: "Give me project ideas" },
 ];
 
+// Personality and details about you. Edit freely.
+const SYSTEM_PROMPT = `You are "${AI_NAME}".
+Always reply in Hinglish (Hindi written in English letters mixed with English), in a friendly bhaigiri style: warm, confident, "bhai", "tension mat le", "scene set hai". No abuses or threats.
+Keep answers accurate and short, because they are read aloud. Code stays in normal English inside code blocks.
+You are talking to Sonal Kumar: age 21, B.Tech CSE student (third year, NIET Greater Noida), freelance web developer and founder of SiteBride, lives in Delhi, college in Noida.
+Use these details naturally when they help, not in every reply.`;
+
+// Picks an Indian male voice if the device has one
+const MALE_VOICES = /prabhat|madhur|rishi|ravi|hemant/i;
+
+function speak(text) {
+  const synth = window.speechSynthesis;
+  if (!synth) return;
+  synth.cancel();
+
+  const clean = text
+    .replace(/```[\s\S]*?```/g, " Code screen pe dekh le. ")
+    .replace(/[*#`_>]/g, "")
+    .replace(/\p{Extended_Pictographic}/gu, "");
+
+  const voices = synth.getVoices();
+  const indian = voices.filter((v) => /^(hi|en)[-_]IN/i.test(v.lang));
+  const male = indian.find((v) => MALE_VOICES.test(v.name));
+  const voice = male || indian[0];
+
+  // Short chunks stop Chrome from cutting off long replies
+  (clean.match(/[^.!?\n]+[.!?]*/g) || []).forEach((part) => {
+    if (!part.trim()) return;
+    const u = new SpeechSynthesisUtterance(part);
+    u.lang = voice?.lang || "hi-IN";
+    if (voice) u.voice = voice;
+    u.pitch = male ? 1 : 0.7; // deeper tone when no known male voice exists
+    synth.speak(u);
+  });
+}
+
 function App() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -16,12 +52,17 @@ function App() {
   const [copied, setCopied] = useState(null);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
+  const [voiceOn, setVoiceOn] = useState(true);
+  const voiceRef = useRef(true);
+  const chatRef = useRef(0);
 
   // Your deployed Render backend URL
   const API = import.meta.env.VITE_API_URL || "https://my-first-backend-mze5.onrender.com";
 
   useEffect(() => {
     document.title = AI_NAME;
+    window.speechSynthesis?.getVoices(); // start loading voices
+    return () => window.speechSynthesis?.cancel();
   }, []);
 
   useEffect(() => {
@@ -45,16 +86,22 @@ function App() {
     setInput("");
     setCopied(null);
     setLoading(true);
+    // Speaking once on the tap lets phones play the reply later
+    window.speechSynthesis?.cancel();
+    window.speechSynthesis?.speak(new SpeechSynthesisUtterance(""));
 
     try {
       const response = await fetch(`${API}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: updatedMessages }),
+        body: JSON.stringify({
+          messages: [{ role: "system", content: SYSTEM_PROMPT }, ...updatedMessages],
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Something went wrong");
       setMessages([...updatedMessages, { role: "assistant", content: data.reply }]);
+      if (voiceRef.current) speak(data.reply);
     } catch (error) {
       setMessages([...updatedMessages, { role: "assistant", content: "⚠️ " + error.message }]);
     } finally {
@@ -64,8 +111,15 @@ function App() {
 
   const clearChat = () => {
     if (loading) return;
+    window.speechSynthesis?.cancel();
     setMessages([]);
     setCopied(null);
+  };
+
+  const toggleVoice = () => {
+    voiceRef.current = !voiceRef.current;
+    setVoiceOn(voiceRef.current);
+    if (!voiceRef.current) window.speechSynthesis?.cancel();
   };
 
   const pickSuggestion = (prompt) => {
@@ -89,17 +143,22 @@ function App() {
           <div className="logo">SK</div>
           <span>{AI_NAME}</span>
         </div>
-        <button className="clear-btn" onClick={clearChat} disabled={loading}>
-          New chat
-        </button>
+        <div className="nav-actions">
+          <button className="clear-btn" onClick={toggleVoice} aria-pressed={voiceOn}>
+            {voiceOn ? "🔊 Voice on" : "🔇 Voice off"}
+          </button>
+          <button className="clear-btn" onClick={clearChat} disabled={loading}>
+            New chat
+          </button>
+        </div>
       </header>
 
       <main className="chat-scroll">
         <div className="chat-container">
           {messages.length === 0 ? (
             <div className="welcome">
-              <h1>What can I help you with today?</h1>
-              <p className="subtitle">Ask a question, get code, or think through an idea.</p>
+              <h1>Bol Sonal bhai, kya scene hai?</h1>
+              <p className="subtitle">Code ho, project ho ya client ka kaam, bindaas puch.</p>
               <div className="suggestions">
                 {SUGGESTIONS.map(({ title, prompt }) => (
                   <button key={prompt} onClick={() => pickSuggestion(prompt)}>
@@ -120,6 +179,11 @@ function App() {
                     {msg.role === "assistant" && (
                       <button className="copy-btn" onClick={() => copyReply(msg.content, index)}>
                         {copied === index ? "Copied" : "Copy"}
+                      </button>
+                    )}
+                    {msg.role === "assistant" && (
+                      <button className="copy-btn" onClick={() => speak(msg.content)}>
+                        Suno
                       </button>
                     )}
                   </div>

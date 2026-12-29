@@ -187,3 +187,10 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.nav-actions { display: flex; gap: 8px; }
+.copy-btn { margin-right: 12px; }
+@media (max-width: 600px) {
+  .navbar { flex-wrap: wrap; }
+  .clear-btn { padding: 7px 12px; font-size: 12px; }
+}
